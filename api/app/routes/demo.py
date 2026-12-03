@@ -8,15 +8,16 @@ from app.core.database import get_db
 from app.core.security import TenantContext, get_tenant_context, hash_password, require_min_role
 from app.models.auth import Membership, Organization, User, Workspace
 from app.models.telemetry import AlertRule, EvalRun, Event
+from app.services.alerting import evaluate_alert_rules
+from app.services.detection import run_intelligent_detection
 
 router = APIRouter(prefix="/api/v1/demo", tags=["Demo"])
 
 
-@router.post("/seed")
-def seed_demo_data(ctx: TenantContext = Depends(get_tenant_context), s: Session = Depends(get_db)):
-    require_min_role(ctx, "developer")
-
-    if not s.scalar(select(User).where(User.email == "admin@aetherops.ai")):
+def ensure_demo_admin(s: Session) -> Workspace:
+    """Ensure the default demo admin user, organization, and Production workspace exist."""
+    admin_user = s.scalar(select(User).where(User.email == "admin@aetherops.ai"))
+    if not admin_user:
         admin_user = User(
             email="admin@aetherops.ai",
             full_name="AetherOps Admin",
@@ -27,17 +28,34 @@ def seed_demo_data(ctx: TenantContext = Depends(get_tenant_context), s: Session 
         )
         s.add(admin_user)
         s.flush()
+
+    org = s.scalar(select(Organization).where(Organization.slug == "aetherops-enterprise"))
+    if not org:
         org = Organization(name="AetherOps Enterprise", slug="aetherops-enterprise")
         s.add(org)
         s.flush()
+
+    ws = s.scalar(select(Workspace).where(Workspace.organization_id == org.id, Workspace.slug == "production"))
+    if not ws:
         ws = Workspace(organization_id=org.id, name="Production", slug="production")
         s.add(ws)
         s.flush()
+
+    membership = s.scalar(
+        select(Membership).where(Membership.user_id == admin_user.id, Membership.organization_id == org.id)
+    )
+    if not membership:
         s.add(Membership(user_id=admin_user.id, organization_id=org.id, role="org_owner"))
-        s.commit()
+
+    s.commit()
+    return ws
+
+
+def seed_demo_workspace_data(s: Session, workspace_id: str | None) -> dict:
+    """Populate demo telemetry, alert rules, eval runs, and incidents if workspace has no events."""
     count_q = select(func.count()).select_from(Event)
-    if ctx.workspace_id is not None:
-        count_q = count_q.where(Event.workspace_id == ctx.workspace_id)
+    if workspace_id is not None:
+        count_q = count_q.where(Event.workspace_id == workspace_id)
     if s.scalar(count_q) > 0:
         return {"created": 0, "message": "Data already exists"}
 
@@ -60,7 +78,7 @@ def seed_demo_data(ctx: TenantContext = Depends(get_tenant_context), s: Session 
         trace_id = str(uuid.uuid4())[:12]
         s.add(
             Event(
-                workspace_id=ctx.workspace_id,
+                workspace_id=workspace_id,
                 timestamp=now - timedelta(minutes=random.randint(0, 1440)),
                 trace_id=trace_id,
                 span_id=str(uuid.uuid4())[:12],
@@ -92,26 +110,41 @@ def seed_demo_data(ctx: TenantContext = Depends(get_tenant_context), s: Session 
         )
 
     alert_q = select(func.count()).select_from(AlertRule)
-    if ctx.workspace_id is not None:
-        alert_q = alert_q.where(AlertRule.workspace_id == ctx.workspace_id)
+    if workspace_id is not None:
+        alert_q = alert_q.where(AlertRule.workspace_id == workspace_id)
     if s.scalar(alert_q) == 0:
         s.add_all(
             [
-                AlertRule(workspace_id=ctx.workspace_id, name="Error rate above 5%", metric="error_rate", condition="gt", threshold=5, severity="critical", enabled=True),
-                AlertRule(workspace_id=ctx.workspace_id, name="P95 latency above 2s", metric="p95_latency_ms", condition="gt", threshold=2000, severity="warning", enabled=True),
-                AlertRule(workspace_id=ctx.workspace_id, name="Spend above $25", metric="spend_usd", condition="gt", threshold=25, severity="warning", enabled=True),
+                AlertRule(workspace_id=workspace_id, name="Error rate above 5%", metric="error_rate", condition="gt", threshold=5, severity="critical", enabled=True),
+                AlertRule(workspace_id=workspace_id, name="P95 latency above 2s", metric="p95_latency_ms", condition="gt", threshold=2000, severity="warning", enabled=True),
+                AlertRule(workspace_id=workspace_id, name="Spend above $25", metric="spend_usd", condition="gt", threshold=25, severity="warning", enabled=True),
             ]
         )
 
     eval_q = select(func.count()).select_from(EvalRun)
-    if ctx.workspace_id is not None:
-        eval_q = eval_q.where(EvalRun.workspace_id == ctx.workspace_id)
+    if workspace_id is not None:
+        eval_q = eval_q.where(EvalRun.workspace_id == workspace_id)
     if s.scalar(eval_q) == 0:
         s.add_all(
             [
-                EvalRun(workspace_id=ctx.workspace_id, suite="RAG answer quality", model="gpt-4o-mini", quality=91.4, groundedness=88.2, safety=99.1),
-                EvalRun(workspace_id=ctx.workspace_id, suite="Support regression", model="claude-3.5-sonnet", quality=94.2, groundedness=93.8, safety=98.7),
+                EvalRun(workspace_id=workspace_id, suite="RAG answer quality", model="gpt-4o-mini", quality=91.4, groundedness=88.2, safety=99.1),
+                EvalRun(workspace_id=workspace_id, suite="Support regression", model="claude-3.5-sonnet", quality=94.2, groundedness=93.8, safety=98.7),
             ]
         )
     s.commit()
+
+    try:
+        evaluate_alert_rules(s, workspace_id=workspace_id)
+        run_intelligent_detection(s, workspace_id=workspace_id)
+    except Exception:
+        pass
+
     return {"created": 180, "message": "Demo telemetry loaded"}
+
+
+@router.post("/seed")
+def seed_demo_data(ctx: TenantContext = Depends(get_tenant_context), s: Session = Depends(get_db)):
+    require_min_role(ctx, "developer")
+    ws = ensure_demo_admin(s)
+    target_ws_id = ctx.workspace_id or ws.id
+    return seed_demo_workspace_data(s, workspace_id=target_ws_id)

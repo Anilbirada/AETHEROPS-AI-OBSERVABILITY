@@ -59,6 +59,16 @@ async def _background_detection_loop():
 async def lifespan(_app: FastAPI):
     if os.getenv("AUTO_CREATE_TABLES", "false").lower() in ("1", "true", "yes"):
         Base.metadata.create_all(engine)
+    try:
+        db = SessionLocal()
+        try:
+            ws = demo.ensure_demo_admin(db)
+            if os.getenv("SEED_DEMO_ON_STARTUP", "true").lower() in ("1", "true", "yes") and not os.getenv("PYTEST_CURRENT_TEST"):
+                demo.seed_demo_workspace_data(db, workspace_id=ws.id)
+        finally:
+            db.close()
+    except Exception:
+        pass
     bg_task = None
     if os.getenv("DISABLE_BG_DETECTOR", "false").lower() not in ("1", "true", "yes"):
         bg_task = asyncio.create_task(_background_detection_loop())

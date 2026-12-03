@@ -16,6 +16,7 @@ from app.core.security import (
     get_current_user,
     hash_password,
     hash_token,
+    resolve_user_workspace_role,
     verify_password,
 )
 from app.models.auth import (
@@ -150,6 +151,7 @@ def login(payload: LoginIn, request: Request, db: Session = Depends(get_db)):
 
     record_audit_log(db, action="user.login", resource_type="user", resource_id=user.id, user_id=user.id)
     tokens = _issue_session_tokens(db, user, request)
+    org_id, ws_id, role = resolve_user_workspace_role(db, user, None)
     return {
         **tokens,
         "user": {
@@ -159,6 +161,9 @@ def login(payload: LoginIn, request: Request, db: Session = Depends(get_db)):
             "is_verified": user.is_verified,
             "mfa_enabled": user.mfa_enabled,
         },
+        "organization": {"id": org_id} if org_id else None,
+        "workspace": {"id": ws_id} if ws_id else None,
+        "role": role,
     }
 
 
