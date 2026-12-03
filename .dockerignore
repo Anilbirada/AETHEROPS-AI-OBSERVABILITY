@@ -1,0 +1,16 @@
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+.venv
+venv
+__pycache__
+.pytest_cache
+node_modules
+dist
+build
+*.db
+*.sqlite*
+*.log
+api/uploads

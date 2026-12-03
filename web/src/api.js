@@ -1,0 +1,72 @@
+const API = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+
+export function getAuthState() {
+  try {
+    return {
+      accessToken: localStorage.getItem('aether_access_token') || '',
+      refreshToken: localStorage.getItem('aether_refresh_token') || '',
+      workspaceId: localStorage.getItem('aether_workspace_id') || '',
+    };
+  } catch {
+    return { accessToken: '', refreshToken: '', workspaceId: '' };
+  }
+}
+
+export function setAuthState({ accessToken, refreshToken, workspaceId }) {
+  if (accessToken !== undefined) localStorage.setItem('aether_access_token', accessToken || '');
+  if (refreshToken !== undefined) localStorage.setItem('aether_refresh_token', refreshToken || '');
+  if (workspaceId !== undefined) localStorage.setItem('aether_workspace_id', workspaceId || '');
+}
+
+export function clearAuthState() {
+  localStorage.removeItem('aether_access_token');
+  localStorage.removeItem('aether_refresh_token');
+  localStorage.removeItem('aether_workspace_id');
+}
+
+export async function apiRequest(path, opts = {}) {
+  const { accessToken, refreshToken, workspaceId } = getAuthState();
+  const headers = {
+    ...(opts.body ? { 'Content-Type': 'application/json' } : {}),
+    ...(opts.headers || {}),
+  };
+  if (accessToken) headers['Authorization'] = `Bearer ${accessToken}`;
+  if (workspaceId) headers['X-Workspace-Id'] = workspaceId;
+
+  let res = await fetch(API + path, { ...opts, headers });
+
+  // Attempt refresh-token rotation once on 401
+  if (res.status === 401 && refreshToken && !path.startsWith('/api/v1/auth/')) {
+    const rRes = await fetch(API + '/api/v1/auth/refresh', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh_token: refreshToken }),
+    });
+    if (rRes.ok) {
+      const tokens = await rRes.json();
+      setAuthState({ accessToken: tokens.access_token, refreshToken: tokens.refresh_token });
+      headers['Authorization'] = `Bearer ${tokens.access_token}`;
+      res = await fetch(API + path, { ...opts, headers });
+    } else {
+      clearAuthState();
+    }
+  }
+
+  if (!res.ok) {
+    let msg = `Request failed (${res.status})`;
+    try {
+      const err = await res.json();
+      msg = err.detail || JSON.stringify(err);
+    } catch {
+      msg = await res.text();
+    }
+    throw new Error(msg);
+  }
+
+  if (res.status === 204) return null;
+  const ct = res.headers.get('content-type') || '';
+  if (ct.includes('application/json')) return res.json();
+  return res.text();
+}
+
+export { API };
