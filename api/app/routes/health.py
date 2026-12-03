@@ -6,6 +6,18 @@ from app.core.database import engine
 router = APIRouter(tags=["Health"])
 
 
+@router.get("/")
+def root():
+    settings = get_settings()
+    return {
+        "status": "ok",
+        "service": "aetherops-api",
+        "version": settings.app_version,
+        "health": "/health",
+        "docs": "/docs",
+    }
+
+
 @router.get("/health")
 def health():
     settings = get_settings()
