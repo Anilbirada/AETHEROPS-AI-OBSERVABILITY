@@ -1,7 +1,7 @@
 """Phase 7 evaluation datasets, suites, test cases, results and extended eval_runs.
 
 Revision ID: 0006_evals_and_services
-Revises: 0005_alerts_incidents_notifications
+Revises: 0005_alerts_incidents
 Create Date: 2026-12-03
 """
 from typing import Sequence, Union
@@ -9,7 +9,7 @@ from alembic import op
 import sqlalchemy as sa
 
 revision: str = "0006_evals_and_services"
-down_revision: Union[str, None] = "0005_alerts_incidents_notifications"
+down_revision: Union[str, None] = "0005_alerts_incidents"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

@@ -1,6 +1,6 @@
 """Real-time in-app notifications, incident enrichment, and rule scoping.
 
-Revision ID: 0007_realtime_alerts_notifications
+Revision ID: 0007_realtime_alerts
 Revises: 0006_evals_and_services
 Create Date: 2026-12-03
 """
@@ -8,7 +8,7 @@ from typing import Sequence, Union
 from alembic import op
 import sqlalchemy as sa
 
-revision: str = "0007_realtime_alerts_notifications"
+revision: str = "0007_realtime_alerts"
 down_revision: Union[str, None] = "0006_evals_and_services"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None

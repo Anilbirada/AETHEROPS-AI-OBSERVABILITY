@@ -1,6 +1,6 @@
 """Phase 6 alert cooldowns, incidents, notification channels and delivery tracking.
 
-Revision ID: 0005_alerts_incidents_notifications
+Revision ID: 0005_alerts_incidents
 Revises: 0004_ai_analysis_history
 Create Date: 2026-12-03
 """
@@ -8,7 +8,7 @@ from typing import Sequence, Union
 from alembic import op
 import sqlalchemy as sa
 
-revision: str = "0005_alerts_incidents_notifications"
+revision: str = "0005_alerts_incidents"
 down_revision: Union[str, None] = "0004_ai_analysis_history"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
