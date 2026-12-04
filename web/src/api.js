@@ -1,5 +1,5 @@
 const DEFAULT_API =
-  typeof window !== 'undefined' && window.location.hostname === '127.0.0.1'
+  typeof window !== 'undefined' && (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost')
     ? 'http://127.0.0.1:8000'
     : 'http://localhost:8000';
 const API = (import.meta.env.VITE_API_URL || DEFAULT_API).replace(/\/+$/, '');
@@ -60,7 +60,11 @@ export async function apiRequest(path, opts = {}) {
     let msg = `Request failed (${res.status})`;
     try {
       const err = await res.json();
-      msg = err.detail || JSON.stringify(err);
+      if (Array.isArray(err.detail)) {
+        msg = err.detail.map((d) => d.msg || JSON.stringify(d)).join('; ');
+      } else {
+        msg = err.detail || JSON.stringify(err);
+      }
     } catch {
       msg = await res.text();
     }

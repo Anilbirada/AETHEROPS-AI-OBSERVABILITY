@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Lock, Mail, User, Building2, X, ShieldCheck } from 'lucide-react';
-import { apiRequest, setAuthState } from '../api';
+import { apiRequest, clearAuthState, setAuthState } from '../api';
 
 export default function AuthModal({ onClose, onSuccess, notify }) {
   const [mode, setMode] = useState('login');
@@ -10,11 +10,14 @@ export default function AuthModal({ onClose, onSuccess, notify }) {
   const [orgName, setOrgName] = useState('');
   const [mfaCode, setMfaCode] = useState('');
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
 
   async function submit(e) {
     e.preventDefault();
     setBusy(true);
+    setError('');
     try {
+      clearAuthState();
       if (mode === 'register') {
         const res = await apiRequest('/api/v1/auth/register', {
           method: 'POST',
@@ -52,6 +55,7 @@ export default function AuthModal({ onClose, onSuccess, notify }) {
         onClose();
       }
     } catch (err) {
+      setError(err.message);
       notify(err.message);
     } finally {
       setBusy(false);
@@ -96,6 +100,11 @@ export default function AuthModal({ onClose, onSuccess, notify }) {
             <div className="field">
               <label><ShieldCheck size={12} /> MFA code (if enabled)</label>
               <input value={mfaCode} onChange={(e) => setMfaCode(e.target.value)} placeholder="Optional 6-digit TOTP" />
+            </div>
+          )}
+          {error && (
+            <div style={{ marginTop: 10, padding: '8px 12px', borderRadius: 8, background: '#FEF2F2', color: '#B91C1C', fontSize: 13, border: '1px solid #FECACA' }}>
+              {error}
             </div>
           )}
           <div className="actions" style={{ marginTop: 14 }}>
