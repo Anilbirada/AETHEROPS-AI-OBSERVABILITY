@@ -10,6 +10,7 @@ from app.models import backgrounds as _backgrounds  # noqa: F401
 from app.models import evals as _evals  # noqa: F401
 from app.models import incidents as _incidents  # noqa: F401
 from app.models import insights as _insights  # noqa: F401
+from app.models import qe as _qe  # noqa: F401
 from app.models import telemetry as _telemetry  # noqa: F401
 
 config = context.config

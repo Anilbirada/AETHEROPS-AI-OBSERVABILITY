@@ -12,6 +12,7 @@ from app.models import backgrounds as _backgrounds_models  # noqa: F401
 from app.models import evals as _evals_models  # noqa: F401
 from app.models import incidents as _incidents_models  # noqa: F401
 from app.models import insights as _insights_models  # noqa: F401
+from app.models import qe as _qe_models  # noqa: F401
 from app.models import telemetry as _telemetry_models  # noqa: F401
 from app.models.auth import Workspace
 from app.routes import (
@@ -31,6 +32,7 @@ from app.routes import (
     models_analytics,
     notifications,
     orgs,
+    qe,
     services,
     traces,
 )
@@ -112,3 +114,4 @@ app.include_router(admin.router)
 app.include_router(backgrounds.router)
 app.include_router(demo.router)
 app.include_router(insights.router)
+app.include_router(qe.router)

@@ -16,6 +16,13 @@ import MarkdownView from './components/MarkdownView';
 import { AlertPopupStack, NotificationDrawer, useRealtimeAlerts } from './components/AlertPopupSystem';
 import { CompliancePage, CopilotPromptSection, FloatingAskAssistant } from './components/CopilotHome';
 import { AdminPage, IntegrationsPage, SettingsPage } from './components/SettingsPages';
+import {
+  AppMonitoringPage,
+  ApplicationRegistryPage,
+  BugTrackingRcaPage,
+  PerfSecurityReleasePage,
+  TestManagementPage,
+} from './components/QualityEngineeringPages';
 
 const money = (n) => '$' + Number(n || 0).toFixed(4);
 const num = (n) => Number(n || 0).toLocaleString();
@@ -118,6 +125,31 @@ const NAV_GROUPS = [
       { id: 'Settings', label: 'Settings', icon: Settings, color: '#64748B' },
     ],
   },
+  {
+    id: 'quality_engineering',
+    label: 'QUALITY ENGINEERING',
+    items: [
+      { id: 'Application Registry', label: 'Application Registry', icon: Server, color: '#397BEE' },
+      { id: 'Test Management', label: 'Test Management', icon: FlaskConical, color: '#7957E8' },
+      { id: 'Manual Testing', label: 'Manual Testing', icon: Play, color: '#16BDE0' },
+      { id: 'Automated Testing', label: 'Automated Testing', icon: Zap, color: '#17B8A6' },
+      { id: 'Bug Tracking', label: 'Bug Tracking', icon: ShieldAlert, color: '#EA70B5' },
+      { id: 'Root-Cause Analysis', label: 'Root-Cause Analysis', icon: BrainCircuit, color: '#7952D4' },
+      { id: 'Performance Testing', label: 'Performance Testing', icon: Activity, color: '#F39B55' },
+      { id: 'Security Testing', label: 'Security Testing', icon: Shield, color: '#20B77A' },
+      { id: 'Release Readiness', label: 'Release Readiness', icon: CheckCircle2, color: '#397BEE' },
+    ],
+  },
+  {
+    id: 'app_monitoring',
+    label: 'APPLICATION MONITORING',
+    items: [
+      { id: 'Application Health', label: 'Application Health', icon: Activity, color: '#20B77A' },
+      { id: 'Frontend Monitoring', label: 'Frontend Monitoring', icon: Sparkles, color: '#397BEE' },
+      { id: 'Backend Monitoring', label: 'Backend Monitoring', icon: Server, color: '#7957E8' },
+      { id: 'Infrastructure Monitoring', label: 'Infrastructure Monitoring', icon: Database, color: '#17B8A6' },
+    ],
+  },
 ];
 
 function App() {
@@ -150,6 +182,8 @@ function App() {
     intelligence: true,
     management: true,
     administration: true,
+    quality_engineering: true,
+    app_monitoring: true,
   });
   const [timeRange, setTimeRange] = useState('24h');
   const [mobileMenu, setMobileMenu] = useState(false);
@@ -383,6 +417,11 @@ function App() {
   const isAlertsIncidents = ['Alerts', 'Incidents'].includes(page);
   const isIntegrations = ['Integrations', 'API Keys'].includes(page);
   const isSettings = ['Team Members', 'Organizations', 'Workspaces', 'Settings'].includes(page);
+  const isQeApps = page === 'Application Registry';
+  const isQeTests = ['Test Management', 'Manual Testing', 'Automated Testing'].includes(page);
+  const isQeBugs = ['Bug Tracking', 'Root-Cause Analysis'].includes(page);
+  const isQePerfSec = ['Performance Testing', 'Security Testing', 'Release Readiness'].includes(page);
+  const isAppMonitoring = ['Application Health', 'Frontend Monitoring', 'Backend Monitoring', 'Infrastructure Monitoring'].includes(page);
 
   return (
     <div className="app">
@@ -1106,6 +1145,11 @@ function App() {
               </div>
             </>
           )}
+          {isQeApps && <ApplicationRegistryPage notify={notify} />}
+          {isQeTests && <TestManagementPage notify={notify} subTab={page} />}
+          {isQeBugs && <BugTrackingRcaPage notify={notify} />}
+          {isQePerfSec && <PerfSecurityReleasePage notify={notify} />}
+          {isAppMonitoring && <AppMonitoringPage notify={notify} />}
 
           <footer>
             <span>© 2026 AetherOps Enterprise AI Observability</span>
