@@ -90,4 +90,4 @@ services:
         destination: /index.html
     envVars:
       - key: VITE_API_URL
-        value: https://aetherops-api.onrender.com
+        value: https://aetherops-ai-observability.onrender.com

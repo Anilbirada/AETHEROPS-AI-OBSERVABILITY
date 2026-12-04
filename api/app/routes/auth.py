@@ -70,55 +70,68 @@ def _issue_session_tokens(db: Session, user: User, request: Request) -> dict:
 @router.post("/register", status_code=status.HTTP_201_CREATED)
 def register(payload: RegisterIn, request: Request, db: Session = Depends(get_db)):
     email = payload.email.strip().lower()
+    if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
+        raise HTTPException(status_code=422, detail="Please enter a valid email address")
+    full_name = payload.full_name.strip()
+    if not full_name:
+        raise HTTPException(status_code=422, detail="Full name is required")
     if db.scalar(select(User).where(User.email == email)):
         raise HTTPException(status_code=409, detail="Email already registered")
 
-    user = User(
-        email=email,
-        full_name=payload.full_name.strip(),
-        password_hash=hash_password(payload.password),
-        is_active=True,
-        is_verified=False,
-    )
-    db.add(user)
-    db.flush()
-
-    org_name = (payload.organization_name or f"{user.full_name}'s Organization").strip()
-    org = Organization(name=org_name, slug=_slugify(org_name))
-    db.add(org)
-    db.flush()
-
-    ws = Workspace(organization_id=org.id, name="Production", slug="production")
-    db.add(ws)
-    db.flush()
-
-    membership = Membership(
-        user_id=user.id,
-        organization_id=org.id,
-        workspace_id=None,
-        role="org_owner",
-    )
-    db.add(membership)
-
-    raw_verify = secrets.token_urlsafe(32)
-    db.add(
-        AuthToken(
-            user_id=user.id,
-            purpose="verify_email",
-            token_hash=hash_token(raw_verify),
-            expires_at=datetime.now(timezone.utc) + timedelta(hours=24),
+    try:
+        user = User(
+            email=email,
+            full_name=full_name,
+            password_hash=hash_password(payload.password),
+            is_active=True,
+            is_verified=False,
         )
-    )
-    record_audit_log(
-        db,
-        action="user.registered",
-        resource_type="user",
-        resource_id=user.id,
-        user_id=user.id,
-        organization_id=org.id,
-        workspace_id=ws.id,
-    )
-    tokens = _issue_session_tokens(db, user, request)
+        db.add(user)
+        db.flush()
+
+        org_name = (payload.organization_name or f"{user.full_name}'s Organization").strip()
+        org = Organization(name=org_name, slug=_slugify(org_name))
+        db.add(org)
+        db.flush()
+
+        ws = Workspace(organization_id=org.id, name="Production", slug="production")
+        db.add(ws)
+        db.flush()
+
+        membership = Membership(
+            user_id=user.id,
+            organization_id=org.id,
+            workspace_id=None,
+            role="org_owner",
+        )
+        db.add(membership)
+
+        raw_verify = secrets.token_urlsafe(32)
+        db.add(
+            AuthToken(
+                user_id=user.id,
+                purpose="verify_email",
+                token_hash=hash_token(raw_verify),
+                expires_at=datetime.now(timezone.utc) + timedelta(hours=24),
+            )
+        )
+        record_audit_log(
+            db,
+            action="user.registered",
+            resource_type="user",
+            resource_id=user.id,
+            user_id=user.id,
+            organization_id=org.id,
+            workspace_id=ws.id,
+        )
+        tokens = _issue_session_tokens(db, user, request)
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception:
+        db.rollback()
+        raise HTTPException(status_code=500, detail="Registration failed due to a server database error")
+
     return {
         **tokens,
         "user": {
@@ -254,6 +267,25 @@ def verify_email(payload: VerifyEmailIn, db: Session = Depends(get_db)):
     rec.used_at = datetime.now(timezone.utc)
     db.commit()
     return {"verified": True}
+
+
+@router.post("/resend-verification")
+def resend_verification(payload: ForgotPasswordIn, db: Session = Depends(get_db)):
+    email = payload.email.strip().lower()
+    user = db.scalar(select(User).where(User.email == email))
+    if not user or user.is_verified:
+        return {"sent": True}
+    raw_verify = secrets.token_urlsafe(32)
+    db.add(
+        AuthToken(
+            user_id=user.id,
+            purpose="verify_email",
+            token_hash=hash_token(raw_verify),
+            expires_at=datetime.now(timezone.utc) + timedelta(hours=24),
+        )
+    )
+    db.commit()
+    return {"sent": True, "verification_token": raw_verify}
 
 
 @router.post("/forgot-password")

@@ -369,7 +369,7 @@ def execute_performance_test(
         local_lats: list[float] = []
         local_fail = 0
         with httpx.Client(timeout=5.0, follow_redirects=True, trust_env=False) as client:
-            while time.perf_counter() < deadline:
+            while not local_lats or time.perf_counter() < deadline:
                 s_t = time.perf_counter()
                 try:
                     r = client.get(target_url)

@@ -1,8 +1,18 @@
-const DEFAULT_API =
-  typeof window !== 'undefined' && (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost')
-    ? 'http://127.0.0.1:8000'
-    : 'http://localhost:8000';
-const API = (import.meta.env.VITE_API_URL || DEFAULT_API).replace(/\/+$/, '');
+function resolveApiBase() {
+  const envUrl = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname;
+    if (host === 'aetherops-web.onrender.com' && (!envUrl || envUrl === 'https://aetherops-api.onrender.com')) {
+      return 'https://aetherops-ai-observability.onrender.com';
+    }
+    if (!envUrl && (host === '127.0.0.1' || host === 'localhost')) {
+      return 'http://127.0.0.1:8000';
+    }
+  }
+  return envUrl || 'http://127.0.0.1:8000';
+}
+
+const API = resolveApiBase();
 
 export function getAuthState() {
   try {
@@ -37,7 +47,12 @@ export async function apiRequest(path, opts = {}) {
   if (accessToken) headers['Authorization'] = `Bearer ${accessToken}`;
   if (workspaceId) headers['X-Workspace-Id'] = workspaceId;
 
-  let res = await fetch(API + path, { ...opts, headers });
+  let res;
+  try {
+    res = await fetch(API + path, { ...opts, headers });
+  } catch {
+    throw new Error(`Network error: unable to reach backend API (${API}). Please check that the server is running.`);
+  }
 
   // Attempt refresh-token rotation once on 401
   if (res.status === 401 && refreshToken && !path.startsWith('/api/v1/auth/')) {
@@ -67,6 +82,9 @@ export async function apiRequest(path, opts = {}) {
       }
     } catch {
       msg = await res.text();
+    }
+    if (res.status === 404 && msg === 'Not Found') {
+      msg = `Endpoint not found (404): ${API}${path}`;
     }
     throw new Error(msg);
   }

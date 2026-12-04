@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { Lock, Mail, User, Building2, X, ShieldCheck } from 'lucide-react';
+import { Lock, Mail, User, Building2, X, ShieldCheck, Eye, EyeOff } from 'lucide-react';
 import { apiRequest, clearAuthState, setAuthState } from '../api';
 
 export default function AuthModal({ onClose, onSuccess, notify }) {
   const [mode, setMode] = useState('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [fullName, setFullName] = useState('');
   const [orgName, setOrgName] = useState('');
   const [mfaCode, setMfaCode] = useState('');
@@ -14,18 +15,32 @@ export default function AuthModal({ onClose, onSuccess, notify }) {
 
   async function submit(e) {
     e.preventDefault();
-    setBusy(true);
+    if (busy) return;
     setError('');
+    const cleanEmail = email.trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(cleanEmail)) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+    if (password.length < 8 && mode === 'register') {
+      setError('Password must be at least 8 characters long.');
+      return;
+    }
+    if (mode === 'register' && !fullName.trim()) {
+      setError('Full name is required.');
+      return;
+    }
+    setBusy(true);
     try {
       clearAuthState();
       if (mode === 'register') {
         const res = await apiRequest('/api/v1/auth/register', {
           method: 'POST',
           body: JSON.stringify({
-            email,
+            email: cleanEmail,
             password,
-            full_name: fullName,
-            organization_name: orgName || undefined,
+            full_name: fullName.trim(),
+            organization_name: orgName.trim() || undefined,
           }),
         });
         setAuthState({
@@ -94,7 +109,25 @@ export default function AuthModal({ onClose, onSuccess, notify }) {
           </div>
           <div className="field">
             <label><Lock size={12} /> Password</label>
-            <input required type="password" minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" />
+            <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+              <input
+                required
+                type={showPassword ? 'text' : 'password'}
+                minLength={mode === 'register' ? 8 : 1}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                style={{ width: '100%', paddingRight: 38 }}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                style={{ position: 'absolute', right: 8, background: 'transparent', border: 'none', cursor: 'pointer', color: '#64748b', display: 'flex' }}
+              >
+                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
           </div>
           {mode === 'login' && (
             <div className="field">
