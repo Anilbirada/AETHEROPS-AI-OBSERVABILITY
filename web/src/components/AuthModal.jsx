@@ -93,43 +93,15 @@ export default function AuthModal({ onClose, onSuccess, notify }) {
             <input required type="password" minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" />
           </div>
           {mode === 'login' && (
-            <>
-              <div className="field">
-                <label><ShieldCheck size={12} /> MFA code (if enabled)</label>
-                <input value={mfaCode} onChange={(e) => setMfaCode(e.target.value)} placeholder="Optional 6-digit TOTP" />
-              </div>
-              <div className="muted" style={{ fontSize: 12, padding: '8px 10px', borderRadius: 8, background: 'rgba(118,85,232,0.07)', border: '1px solid rgba(118,85,232,0.18)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                <span>Demo Admin: <code>admin@aetherops.ai</code> / <code>AetherOps@2026!</code></span>
-                <button
-                  type="button"
-                  className="ghost"
-                  style={{ padding: '4px 8px', fontSize: 11 }}
-                  onClick={() => {
-                    setEmail('admin@aetherops.ai');
-                    setPassword('AetherOps@2026!');
-                  }}
-                >
-                  Fill
-                </button>
-              </div>
-            </>
+            <div className="field">
+              <label><ShieldCheck size={12} /> MFA code (if enabled)</label>
+              <input value={mfaCode} onChange={(e) => setMfaCode(e.target.value)} placeholder="Optional 6-digit TOTP" />
+            </div>
           )}
           <div className="actions" style={{ marginTop: 14 }}>
             <button className="btn primary" type="submit" disabled={busy} style={{ flex: 1, justifyContent: 'center' }}>
               {busy ? 'Please wait...' : mode === 'login' ? 'Sign in' : 'Create account'}
             </button>
-            {mode === 'login' && (
-              <button
-                className="btn secondary"
-                type="button"
-                onClick={() => {
-                  setEmail('admin@aetherops.ai');
-                  setPassword('AetherOps@2026!');
-                }}
-              >
-                Use Demo Admin
-              </button>
-            )}
           </div>
         </form>
 

@@ -456,10 +456,10 @@ function App() {
                 ))}
               </select>
             ) : (
-              <b style={{ fontSize: 13 }}>Demo Workspace</b>
+              <b style={{ fontSize: 13 }}>Production Workspace</b>
             )}
             <small style={{ display: 'block', fontSize: 11, color: '#64748b' }}>
-              {user ? user.organizations?.[0]?.name : 'Local mode'}
+              {user ? user.organizations?.[0]?.name : 'Sign in to connect'}
             </small>
           </div>
         </div>
@@ -606,7 +606,7 @@ function App() {
               <p>Unified AI testing, validation, distributed tracing, cost governance, and real-time anomaly detection.</p>
             </div>
             <div className="actions">
-              <button className="btn secondary" onClick={seed}><Database size={16} /> Load demo data</button>
+              <button className="btn secondary" onClick={() => setPage('Application Registry')}><Server size={16} /> Connect App</button>
               <button className="btn primary" onClick={runAI}><Sparkles size={16} /> AI analysis</button>
             </div>
           </div>
@@ -1268,7 +1268,7 @@ function App() {
               <button className="iconbtn" onClick={() => setShowHelp(false)}><X size={17} /></button>
             </div>
             <p style={{ color: '#475569', lineHeight: 1.7 }}>
-              1. Click <b>Load demo data</b> to populate 180 sample traces, model metrics, and alert rules.<br />
+              1. Register or sign in, then connect your app in <b>Application Registry</b> or send telemetry via <b>API Keys</b>.<br />
               2. Click <b>Sign in</b> to create an organization, workspace, and workspace API key.<br />
               3. Use <b>Integrations</b> to copy Python or JavaScript SDK code for your AI app.<br />
               4. Use the <b>Notification Bell</b> or <b>Alerts → Test alert</b> to test real-time SSE alert pop-ups.
@@ -1328,7 +1328,7 @@ function TraceTable({ rows, onSelect }) {
           ))}
         </tbody>
       </table>
-      {!rows.length && <div style={{ textAlign: 'center', padding: 24, color: '#64748b', fontSize: 14 }}>No events yet. Click Load demo data or send telemetry.</div>}
+      {!rows.length && <div style={{ textAlign: 'center', padding: 24, color: '#64748b', fontSize: 14 }}>No events yet. Connect an application or send telemetry via the SDK/API.</div>}
     </div>
   );
 }

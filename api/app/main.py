@@ -65,7 +65,7 @@ async def lifespan(_app: FastAPI):
         db = SessionLocal()
         try:
             ws = demo.ensure_demo_admin(db)
-            if os.getenv("SEED_DEMO_ON_STARTUP", "true").lower() in ("1", "true", "yes") and not os.getenv("PYTEST_CURRENT_TEST"):
+            if os.getenv("SEED_DEMO_ON_STARTUP", "false").lower() in ("1", "true", "yes") and not os.getenv("PYTEST_CURRENT_TEST"):
                 demo.seed_demo_workspace_data(db, workspace_id=ws.id)
         finally:
             db.close()
